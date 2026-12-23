@@ -1,0 +1,36 @@
+# P10B - MLP + Momentum untuk Deteksi Fraud
+
+# Cara Menjalankan
+1. Install dependency: `pip install -r requirements.txt`
+2. Jalankan: `python train.py`
+3. Hasil akan muncul di folder `hasil/` berupa `loss.png` dan `metrik.json`
+
+# Desain Model
+- Input: fitur numerik + one-hot `merchant_category` dan `channel`, `amount_idr` di-log1p, lalu StandardScaler
+- Arsitektur MLP: Input -> Hidden 16 (tanh) -> Hidden 16 (tanh) -> Output 1 (sigmoid)
+- Loss: Weighted Binary Cross-Entropy (bobot kelas positif = rasio negatif/positif di train)
+- Optimizer: Manual SGD + Momentum, learning rate 0.02, batch size 64, max 100 epoch
+- Early stopping: patience 10 berdasarkan validation loss
+- Split: 70% train / 15% val / 15% test, stratified, random_state=42
+- Threshold: dipilih di data validasi yang memaksimalkan F1 (grid 0.05-0.90), didapat 0.90
+
+# Hasil (Test Set)
+| Model | Threshold | Precision | Recall | F1 | PR-AUC |
+| --- | --- | --- | --- | --- | --- |
+| Dengan Momentum (beta=0.5) | 0.90 | 0.681 | 0.603 | 0.639 | 0.689 |
+| Tanpa Momentum (beta=0) | 0.90 | 0.646 | 0.654 | 0.650 | 0.700 |
+
+Confusion Matrix dengan momentum: [[1400, 22], [31, 47]]
+Confusion Matrix tanpa momentum: [[1394, 28], [27, 51]]
+
+# Interpretasi
+- Pada dataset ini, model tanpa momentum sedikit lebih baik pada F1 (0.650 vs 0.639) dan PR-AUC (0.700 vs 0.689).
+- Model dengan momentum unggul pada precision (0.681 vs 0.646), artinya lebih sedikit false alarm, tetapi recall-nya lebih rendah (0.603 vs 0.654), artinya lebih banyak fraud yang terlewat.
+- Grafik `hasil/loss.png` menunjukkan kurva loss train dan val untuk kedua varian selama training.
+
+# Struktur Folder
+- `train.py`
+- `requirements.txt`
+- `README.md`
+- `hasil/loss.png`
+- `hasil/metrik.json`
